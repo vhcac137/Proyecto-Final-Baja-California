@@ -1,0 +1,1389 @@
+---
+title: "Informe Preliminar Baja California"
+author: 
+  - name: "Uribe Olvera Ian Daniel" 
+  - name: "Carbajal Alfaro Víctor Hugo"
+format: pdf
+editor: visual
+header-includes:
+  - \usepackage{float}
+---
+
+# Baja California.
+
+## Introducción.
+
+Baja California es uno de los estados demográfica y socialmente más dinámicos de México. Su ubicación estratégica en la frontera con los Estados Unidos, junto con un acelerado proceso de urbanización e industrialización, ha configurado una población joven, móvil y heterogénea, marcada por intensos flujos migratorios tanto internos como internacionales. Estas características han contribuido a un crecimiento poblacional sostenido, a la expansión de ciudades como Tijuana y Mexicali, y a la conformación de un entorno socioeconómico donde la presión sobre los servicios de salud, vivienda y seguridad adquiere especial relevancia.
+
+Durante la pandemia de COVID-19, Baja California experimentó un impacto significativo en su mortalidad general. Factores como la alta densidad en zonas urbanas, la movilidad transfronteriza, la demanda sobre los servicios hospitalarios y las condiciones preexistentes de salud pública amplificaron la vulnerabilidad de la población, especialmente en municipios como Tijuana y Mexicali. El exceso de mortalidad registrado durante 2020 y 2021 constituye un eje clave para comprender la evolución reciente de la salud poblacional en el estado.
+
+En Baja California, los homicidios representan un factor demográfico de atención sustantiva, pues afectan en especial a la población joven y al sexo masculino, incidiendo sobre la esperanza de vida, la estructura de mortalidad y la dinámica de desplazamiento interno. Según datos recientes, la tasa bruta anual de defunciones por homicidio se ubicó en valores significativamente altos en comparación con muchas otras entidades del país.
+
+Por ejemplo, se reportó que en 2024 hubo aproximadamente **2 450 homicidios** en el estado, lo que lo colocó entre las entidades con mayor número absoluto de asesinatos en México. En promedio, en 2024 se registraron aproximadamente 6.7 víctimas de homicidio por día en la entidad, cifra que refleja una ligera disminución respecto a años anteriores( por ejemplo \~8 víctimas diarias en 2021).
+
+\newpage
+
+Algunas de las características de la entidad que pueden ser considerables en como afectan al estudio demográfico del Estado de Baja California:
+
+1.  **Flujo migratorio.**
+
+    -   **1.1** Un sesgo de tasas de mortalidad (la población residente no es la misma que la expuesta al riesgo).
+    -   **1.2** Sobrerrepresentación de adultos jóvenes (puede reducir medianas de edad de muerte).
+    -   **1.3** Mayor exposición a riesgos asociados a la migración: violencia, tráfico humano, condiciones precarias, etc.
+
+2.  **Estructura por edad más joven.**
+
+    -   **2.1** Baja California suele tener mayor proporción de población en edad laboral.
+    -   **2.2** Menor mortalidad en general por causas básicas, pero mayor mortalidad asociada a violencia y accidentes laborales.
+
+3.  **Modelo económico diferente.**
+
+    -   **3.1** Asociado a un modelo más industrial donde pueden prevalecer accidentes industriales o laborales.
+    -   **3.2** Flujo laboral mixto: trabajadores estadounidenses que residen en EE.UU. y laboran en la frontera mexicana, y trabajadores mexicanos que cruzan diariamente hacia EE.UU.
+
+4.  **Violencia y Crimen Organizado.**
+
+    -   **4.1** Al ser una ruta para el tráfico de drogas y personas, se incrementan los homicidios y el riesgo al que está expuesta la población.
+
+Los datos fueron recabados de la página oficial del Instituto Nacional de Estadística y Geografía(INEGI) para los censos de defunciones, defunciones por homicidios, censos de poblacion para el 2010, 2020.
+
+-   [INEGI Censo 2010](https://www.inegi.org.mx/sistemas/olap/proyectos/bd/censos/cpv2010/pt.asp?s=est&c=27770&proy=cpv10_pt)
+
+-   [INEGI Censo 2020](https://www.inegi.org.mx/sistemas/Olap/Proyectos/bd/censos/cpv2020/pt.asp)
+
+-   [INEGI defunciones](https://www.inegi.org.mx/sistemas/olap/proyectos/bd/continuas/mortalidad/mortalidadgeneral.asp?s=est&c=11144&proy=mortgral_mg)
+
+-   [INEGI defunciones por homicidio](https://www.inegi.org.mx/sistemas/olap/proyectos/bd/continuas/mortalidad/defuncioneshom.asp?s=est&c=28820&proy=mortgral_dh)
+
+# Diagrama de Flujo
+
+![](images/diagrama.png){fig-align="center" width="60%"}
+
+\newpage
+
+# Fórmulas y expresiones matemáticas.
+
+## Expresiones matemáticas usadas en funciones.R.
+
+-   **Expresiones usadas las tablas de vida abreviada para 2010:**
+
+    ```{r, eval = FALSE}
+    #Intervalos de edad.
+    n <- c(diff(x), NA)
+
+    # Valores de ax por defecto.
+    ax <- n/2
+
+    # Coale y Demeny para edades de 0 a 1
+      if(sex=="m"){
+        if(mx[1]>=0.107){ ax[1] <- 0.330 }else{
+          ax[1] <- 0.045+2.684*mx[1]
+        } 
+      } else if(sex=="f"){
+        if(mx[1]>=0.107){ ax[1] <- 0.350 }else{
+          ax[1] <- 0.053+2.800*mx[1]
+        }  
+      }
+      
+      ## Coale y Demeny edades 1 a 4
+      if(sex=="m"){
+        if(mx[1]>=0.107){ ax[2] <- 1.352 }else{
+          ax[2] <- 1.651-2.816*mx[1]
+        } 
+      } else if(sex=="f"){
+        if(mx[1]>=0.107){ ax[2] <- 1.361 }else{
+          ax[2] <- 1.522-1.518*mx[1]
+        }  
+      }
+
+    #Probabilidades de morir qx.
+    qx <- (n*mx)/(1+(n-ax)*mx)
+    qx[m] <- 1
+
+    #Probabilidad de sobrevivir px.
+    px=1-qx
+
+    #Cohorte sobreviviente lx.
+    lx <- 100000 * cumprod(c(1,px[-m]))
+
+    #Defunciones dx.
+    dx <- c(-diff(lx), lx[m])
+
+
+    #Años persona vividos Lx.
+    Lx <- n* c(lx[-1], 0) + ax*dx
+    Lx[m] <- lx[m]/mx[m]
+
+    #Total de años vividos Tx.
+    Tx <- rev(cumsum(rev(Lx)))
+
+    #Esperanza de vida.
+    ex <- Tx/lx
+
+    # II.- Función exponencial.
+    expo <- function(N_0, N_T, t_0, t_T, t){
+      
+      dt <- decimal_date(as.Date(t_T)) - decimal_date(as.Date(t_0))
+      r <- log(N_T/N_0)/dt
+      
+      h <- t - decimal_date(as.Date(t_0))
+      N_h <- N_0 * exp(r*h)  
+      
+      return(N_h)
+      
+    }
+
+    ```
+
+## Expresiones matemáticas en 00_pre_proccess.
+
+-   **Expresiones usadas para los censos 2010 y 2020**
+
+    ```{r, eval=FALSE}
+    #Preprocesamiento 2010.
+    sum(tot) 
+    sum(male) 
+    sum(female) 
+
+    sum(c2010$pop)
+
+    #Analogamente para Preprocesamiento 2020.
+    sum(c2020$pop)
+
+    #Prorrateo de los valores perdidos(missing).
+
+    p_pop := pop / sum(pop) # Proporción de población por grupo de edad.
+    pop_adj := pop + na_pop * p_pop # Ajuste de población por distribución proporcional
+
+    #sumatoria de la población.
+    sum(pop)
+
+    ```
+
+-   **Expresiones usadas para las defunciones**
+
+    ```{r, eval = FALSE}
+    sum(tot)
+    sum(male)
+    sum(female)
+    sum(ns)
+
+    sum(tot)
+
+    tot := male + female #Total por edad y año.
+    p_male = male/tot #Proporción de hombres.
+    p_female = female/tot # Proporción de mujeres.
+
+    #Ajuste proporcional de defunciones no-especificadas
+    male_adj = male + p_male*ns 
+    female_adj = female + p_female*ns
+
+    sum(def_pro$male)+sum(def_pro$female) #Suma total final
+
+    #Proporción de defunciones por edad dentro de año-sexo
+    p_deaths := deaths / sum(deaths)
+
+    #Redistribución proporcional de defunciones "no-especificadas".
+    deaths_adj := deaths + na_deaths * p_deaths
+
+    #Analogamente para defunciones por homicidios(pues se sobreescribe el código)
+
+    ```
+
+## Expresiones matemáticas en 02_Def.
+
+```{r, eval=FALSE}
+# Cálculo de mx ----
+lt_input[ , mx := deaths/N]
+lt_input[ , sex := if_else(sex=="male", "m", "f")]
+
+
+```
+
+## Descomposición, fórmula de Arriaga.
+
+```{r, eval = FALSE}
+arriaga_decomp <- function(data, y1, y2, sex_filter){
+  
+  #Fórmula para los grupos de edad
+  suppressWarnings({
+dt_calc[, delta := (lx1 /l0_1) * ( (Lx2/lx2) - (Lx1/lx1)) + 
+      (Tx2_next / l0_1) * ( (lx1/lx2) - (lx1_next/lx2_next))]
+  #Último Grupo de edad.
+n <- nrow(dt_calc)
+dt_calc[n, delta := (lx1 / l0_1) * ((Tx2/lx2) - (Tx1/lx1) )]})
+}
+```
+
+\newpage
+
+# Código para uno de los cálculos.
+
+## 00_pre_proccess.
+
+El código comienza preparando el entorno del proyecto: se cierran los gráficos que pudieran estar abiertos y se limpia la memoria para evitar interferencias con información de sesiones anteriores. Después de esto, se cargan las funciones necesarias y las librerías que se usarán para manejar y analizar los datos, como *readxl*, *ggplot2* y *data.table*, entre otras.
+
+Después, se realiza el procesamiento del Censo de Población 2010. Primero se carga el archivo de Excel con los datos del INEGI y se ordenan las columnas para que tengan nombres más claros. Luego se limpian y estandarizan las edades, eliminando texto innecesario y convirtiéndolas a números. También se pasan a formato numérico las columnas de población total, hombres y mujeres. Algunos grupos de edad se juntan (como el intervalo 1–4 años), y luego se suman las poblaciones correspondientes. Después, la tabla se transforma a un formato que separa las observaciones por sexo y se asigna el año 2010 como referencia.
+
+El mismo procedimiento se repite para los datos del Censo 2020. Una vez que ambos censos están limpios y en el mismo formato, se unen en una sola base de datos. Como en algunos casos la edad venía registrada como “no especificada”, se aplica un prorrateo, que consiste en repartir esos valores faltantes de manera proporcional según la estructura observada en cada año y sexo. Con esto se obtiene una tabla completa y consistente, que se guarda para su uso posterior.
+
+Después se procesan los datos de defunciones del país para el periodo 1990–2024. Aquí también se leen los archivos del INEGI, se estandarizan las edades y se convierten los valores de defunciones a números. Se hace una revisión general para ver que los totales coincidan con los reportados originalmente. Luego se realiza otro prorrateo, esta vez para ajustar las defunciones que no tienen especificado sexo, y después un segundo ajuste para las defunciones sin edad asignada. En ambos casos la redistribución se hace de manera proporcional, siguiendo la estructura observada. Al final se obtiene una tabla completa por año, edad y sexo, y se elabora una gráfica que muestra cómo han cambiado las defunciones a lo largo del tiempo.
+
+Finalmente, el script repite este mismo proceso, pero para las defunciones por homicidio. Se limpian los datos, se ordenan las edades, se convierten a números las columnas necesarias y se aplican los prorrateos para completar la información faltante. Con esa base, se construye otra gráfica que muestra la evolución de los homicidios por sexo. Todo esto deja listas las bases necesarias para el análisis demográfico posterior.
+
+# 01_APV.
+
+```{r, eval=FALSE}
+##Carga de paquetes y funciones ----
+source("script/funciones.R")
+library(readxl)
+library(reshape2)
+library(lubridate)
+library(ggplot2)
+library(data.table)
+library(dplyr)
+
+#Carga de tabla de datos ----
+censos_pro <- fread("data/censos_pro.csv")
+
+
+# Cálculo de años persona vividos (población a mitad de año) 2010----
+N <- expo(censos_pro[year==2010] %>% .$pop, 
+          censos_pro[year==2020] %>% .$pop, 
+          t_0 = "2010-06-25", t_T = "2020-03-15", t = 2010.5)
+
+apv2010 <- censos_pro[year==2010, .(age, sex, N)]
+apv2010[ , year:= 2010]
+
+ggplot(apv2010, aes(x = factor(age), y = ifelse(sex == "male", -N/1e6, N/1e6), fill = sex)) +
+  geom_col(width = 0.7, alpha = 0.8) +
+  coord_flip() +
+  scale_y_continuous(
+    labels = function(x) paste0(abs(x), "M"),
+    breaks = scales::pretty_breaks(n = 8)
+  ) +
+  scale_fill_manual(
+    values = c("male" = "#1f77b4", "female" = "#d62728"),
+    labels = c("male" = "Hombres", "female" = "Mujeres")
+  ) +
+  labs(
+    title = "Pirámide Poblacional de Baja California 2010",
+    subtitle = "Distribución por edad y sexo",
+    x = "Grupo de edad",
+    y = "Población mitad de año (millones)",    
+    fill = "Sexo",
+    caption = "Fuente: INEGI"
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "bottom",
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
+    plot.subtitle = element_text(hjust = 0.5, color = "gray40"),
+    axis.text.y = element_text(size = 8),
+    panel.grid.major.y = element_blank()
+  )
+
+  
+
+# Cálculo de años persona vividos (población a mitad de año) 2019 ----
+N <- expo(censos_pro[year==2010] %>% .$pop, 
+          censos_pro[year==2020] %>% .$pop, 
+          t_0 = "2010-06-25", t_T = "2020-03-15", t = 2019.5)
+
+apv2019 <- censos_pro[year==2020, .(age, sex, N)]
+apv2019[ , year:= 2019]
+
+ggplot(apv2019, aes(x = factor(age), y = ifelse(sex == "male", -N/1e6, N/1e6), fill = sex)) +
+  geom_col(width = 0.7, alpha = 0.8) +
+  coord_flip() +
+  scale_y_continuous(
+    labels = function(x) paste0(abs(x), "M"),
+    breaks = scales::pretty_breaks(n = 8)
+  ) +
+  scale_fill_manual(
+    values = c("male" = "#1f77b4", "female" = "#d62728"),
+    labels = c("male" = "Hombres", "female" = "Mujeres")
+  ) +
+  labs(
+    title = "Pirámide Poblacional de Baja California 2019",
+    subtitle = "Distribución por edad y sexo",
+    x = "Grupo de edad",
+    y = "Población mitad de año (millones)",
+    fill = "Sexo",
+    caption = "Fuente: INEGI"
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "bottom",
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
+    plot.subtitle = element_text(hjust = 0.5, color = "gray40"),
+    axis.text.y = element_text(size = 8),
+    panel.grid.major.y = element_blank()
+  )
+
+
+
+# Cálculo de años persona vividos (población a mitad de año) 2021----
+N <- expo(censos_pro[year==2010] %>% .$pop, 
+          censos_pro[year==2020] %>% .$pop, 
+          t_0 = "2010-06-25", t_T = "2020-03-15", t = 2021.5)
+
+apv2021 <- censos_pro[year==2020, .(age, sex, N)]
+apv2021[ , year:= 2021]
+
+ggplot(apv2021, aes(x = factor(age), y = ifelse(sex == "male", -N/1e6, N/1e6), fill = sex)) +
+  geom_col(width = 0.7, alpha = 0.8) +
+  coord_flip() +
+  scale_y_continuous(
+    labels = function(x) paste0(abs(x), "M"),
+    breaks = scales::pretty_breaks(n = 8)
+  ) +
+  scale_fill_manual(
+    values = c("male" = "#1f77b4", "female" = "#d62728"),
+    labels = c("male" = "Hombres", "female" = "Mujeres")
+  ) +
+  labs(
+    title = "Pirámide Poblacional de Baja California 2021",
+    subtitle = "Distribución por edad y sexo",
+    x = "Grupo de edad",
+    y = "Población mitad de año (millones)",
+    fill = "Sexo",
+    caption = "Fuente: INEGI"
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "bottom",
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
+    plot.subtitle = element_text(hjust = 0.5, color = "gray40"),
+    axis.text.y = element_text(size = 8),
+    panel.grid.major.y = element_blank()
+  )
+
+
+
+#Consolidar tablas 2010 y 2020 ----
+apv <- rbind(apv2010,apv2019, apv2021)
+
+ggplot(apv, aes(x = age, y = ifelse(sex == "male", -N/1e6, N/1e6),
+                fill = sex, alpha = factor(year))) +
+  geom_col(position = "identity") +
+  coord_flip() + 
+  scale_y_continuous(
+    labels = function(x) paste0(abs(x), "M")
+  ) +
+  scale_fill_manual(
+    values = c("male" = "steelblue", "female" = "lightpink"),
+    labels = c("male" = "Hombres", "female" = "Mujeres")
+  ) +
+  scale_alpha_manual(
+    values = c("2010" = 0.6, "2020" = 0.9),
+    name = "Año"
+  ) +
+  labs(
+    title = "Pirámides Poblaciones 2010 vs 2019",
+    subtitle = "Comparación Superpuesta",
+    x = "Edad",
+    y = "Población(millones)",
+    fill = "Sexo"
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "bottom",
+    plot.title = element_text(hjust = 0.5, face = "bold")
+  )
+  
+    
+
+#Guardar tabla de APV
+write.csv(apv, "data/apv.csv", row.names = F)
+
+```
+
+## Gráfica APV 2010 y Gráfica 2019:
+
+```{r, echo=FALSE, warning = FALSE, message=FALSE}
+source("script/funciones.R")
+library(readxl)
+library(reshape2)
+library(lubridate)
+library(ggplot2)
+library(data.table)
+library(dplyr)
+
+#Carga de tabla de datos ----
+censos_pro <- fread("data/censos_pro.csv")
+
+
+# Cálculo de años persona vividos (población a mitad de año) 2010----
+N <- expo(censos_pro[year==2010] %>% .$pop, 
+          censos_pro[year==2020] %>% .$pop, 
+          t_0 = "2010-06-25", t_T = "2020-03-15", t = 2010.5)
+
+apv2010 <- censos_pro[year==2010, .(age, sex, N)]
+apv2010[ , year:= 2010]
+
+ggplot(apv2010, aes(x = factor(age), y = ifelse(sex == "male", -N/1e6, N/1e6), fill = sex)) +
+  geom_col(width = 0.7, alpha = 0.8) +
+  coord_flip() +
+  scale_y_continuous(
+    labels = function(x) paste0(abs(x), "M"),
+    breaks = scales::pretty_breaks(n = 8)
+  ) +
+  scale_fill_manual(
+    values = c("male" = "#1f77b4", "female" = "#d62728"),
+    labels = c("male" = "Hombres", "female" = "Mujeres")
+  ) +
+  labs(
+    title = "Pirámide Poblacional de Baja California 2010",
+    subtitle = "Distribución por edad y sexo",
+    x = "Grupo de edad",
+    y = "Población mitad de año (millones)",    
+    fill = "Sexo",
+    caption = "Fuente: INEGI"
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "bottom",
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
+    plot.subtitle = element_text(hjust = 0.5, color = "gray40"),
+    axis.text.y = element_text(size = 8),
+    panel.grid.major.y = element_blank()
+  )
+
+  
+# Cálculo de años persona vividos (población a mitad de año) 2019 ----
+N <- expo(censos_pro[year==2010] %>% .$pop, 
+          censos_pro[year==2020] %>% .$pop, 
+          t_0 = "2010-06-25", t_T = "2020-03-15", t = 2019.5)
+
+apv2019 <- censos_pro[year==2020, .(age, sex, N)]
+apv2019[ , year:= 2019]
+
+ggplot(apv2019, aes(x = factor(age), y = ifelse(sex == "male", -N/1e6, N/1e6), fill = sex)) +
+  geom_col(width = 0.7, alpha = 0.8) +
+  coord_flip() +
+  scale_y_continuous(
+    labels = function(x) paste0(abs(x), "M"),
+    breaks = scales::pretty_breaks(n = 8)
+  ) +
+  scale_fill_manual(
+    values = c("male" = "#1f77b4", "female" = "#d62728"),
+    labels = c("male" = "Hombres", "female" = "Mujeres")
+  ) +
+  labs(
+    title = "Pirámide Poblacional de Baja California 2019",
+    subtitle = "Distribución por edad y sexo",
+    x = "Grupo de edad",
+    y = "Población mitad de año (millones)",
+    fill = "Sexo",
+    caption = "Fuente: INEGI"
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "bottom",
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
+    plot.subtitle = element_text(hjust = 0.5, color = "gray40"),
+    axis.text.y = element_text(size = 8),
+    panel.grid.major.y = element_blank()
+  )
+
+
+```
+
+## Gráfica 2021 y la Consolidación de Tablas:
+
+```{r, echo=FALSE, warning=FALSE, message=FALSE}
+# Cálculo de años persona vividos (población a mitad de año) 2021----
+N <- expo(censos_pro[year==2010] %>% .$pop, 
+          censos_pro[year==2020] %>% .$pop, 
+          t_0 = "2010-06-25", t_T = "2020-03-15", t = 2021.5)
+
+apv2021 <- censos_pro[year==2020, .(age, sex, N)]
+apv2021[ , year:= 2021]
+
+ggplot(apv2021, aes(x = factor(age), y = ifelse(sex == "male", -N/1e6, N/1e6), fill = sex)) +
+  geom_col(width = 0.7, alpha = 0.8) +
+  coord_flip() +
+  scale_y_continuous(
+    labels = function(x) paste0(abs(x), "M"),
+    breaks = scales::pretty_breaks(n = 8)
+  ) +
+  scale_fill_manual(
+    values = c("male" = "#1f77b4", "female" = "#d62728"),
+    labels = c("male" = "Hombres", "female" = "Mujeres")
+  ) +
+  labs(
+    title = "Pirámide Poblacional de Baja California 2021",
+    subtitle = "Distribución por edad y sexo",
+    x = "Grupo de edad",
+    y = "Población mitad de año (millones)",
+    fill = "Sexo",
+    caption = "Fuente: INEGI"
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "bottom",
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
+    plot.subtitle = element_text(hjust = 0.5, color = "gray40"),
+    axis.text.y = element_text(size = 8),
+    panel.grid.major.y = element_blank()
+  )
+
+#Consolidar tablas 2010 y 2020 ----
+apv <- rbind(apv2010,apv2019, apv2021)
+
+ggplot(apv, aes(x = age, y = ifelse(sex == "male", -N/1e6, N/1e6),
+                fill = sex, alpha = factor(year))) +
+  geom_col(position = "identity") +
+  coord_flip() + 
+  scale_y_continuous(
+    labels = function(x) paste0(abs(x), "M")
+  ) +
+  scale_fill_manual(
+    values = c("male" = "steelblue", "female" = "lightpink"),
+    labels = c("male" = "Hombres", "female" = "Mujeres")
+  ) +
+  scale_alpha_manual(
+    values = c("2010" = 0.6, "2020" = 0.9),
+    name = "Año"
+  ) +
+  labs(
+    title = "Pirámides Poblaciones 2010 vs 2019",
+    subtitle = "Comparación Superpuesta",
+    x = "Edad",
+    y = "Población(millones)",
+    fill = "Sexo"
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "bottom",
+    plot.title = element_text(hjust = 0.5, face = "bold")
+  )
+  
+    
+```
+
+\newpage
+
+# 02_Def.
+
+```{r}
+# Preámbulo ----
+
+## Limpieza de gráficas ----
+graphics.off()
+
+## Limpieza de memoria ----
+rm(list = ls())
+
+## Carga de paquetes y funciones----
+source("script/funciones.R")
+library(readxl)
+library(reshape2)
+library(lubridate)
+library(ggplot2)
+library(data.table)
+library(dplyr)
+
+## Carga de tablas de datos ----
+def_pro <- fread("data/def_pro.csv") %>% 
+  .[year %in% c(2009, 2010, 2011, 2018, 2019, 2021)]
+
+
+# Media móvil para el año de referencia
+def_pro[ , year_new := ifelse( year %in% 2009:2011, 
+                               2010,
+                               ifelse( year %in% 2018:2019,
+                                       2019,
+                                       year ) ) ]
+
+# datos preparados de defunciones
+def <- 
+  def_pro[ , 
+           .( deaths = mean( deaths ) ),
+           .( year = year_new, sex, age ) ] 
+
+# Guardar tabla de DEF ----
+write.csv(def, "data/def.csv", row.names = F)
+```
+
+# 03_lt.
+
+```{r, eval = FALSE}
+
+## Carga de paquetes y funciones----
+source("script/funciones.R")
+library(readxl)
+library(reshape2)
+library(lubridate)
+library(ggplot2)
+library(data.table)
+library(dplyr)
+library(kableExtra)
+
+# Carga de tablas"knitr"# Carga de tablas de datos ----
+def <- fread("data/def.csv")
+apv <- fread("data/apv.csv") 
+
+# Unión de tablas de Años Persona Vividos y Defunciones ----
+lt_input <- setDT(left_join(apv, def, by = c("year", "sex", "age")))
+
+# Cálculo de mx ----
+lt_input[ , mx := deaths/N]
+lt_input[ , sex := if_else(sex=="male", "m", "f")]
+
+## Gráfica - mx por año y sexo ----
+ggplot(lt_input, aes(x = age, y = log(mx), color = sex, group = sex)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 1.5) +
+  facet_wrap(~ year, ncol = 2) +
+  scale_color_manual(
+    values = c("m" = "steelblue", "f" = "lightcoral"),
+    labels = c("m" = "Hombres", "f" = "Mujeres")
+  ) +
+  labs(
+    title = "Tasa de mortalidad de Baja California por año y sexo",
+    x = "Edad",
+    y = "log(mx)",
+    color = "Sexo"
+  ) +
+  theme_minimal() 
+
+## Gráfica - mx por sexo y año ----
+ggplot(lt_input, aes(x = age, y = log(mx), color = factor(year), group = year)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 1.2) +
+  facet_grid(. ~ sex, labeller = as_labeller(c("m" = "Hombres", "f" = "Mujeres"))) +
+  scale_color_manual(
+    values = c("2010" = "steelblue", "2019" = "green", "2021" = "orange"),
+    name = "Año"
+  ) +
+  labs(
+    title = "Evolución de la tasa de mortalidad de Baja California",
+    #    subtitle = "México",
+    x = "Edad",
+    y = "log(mx)"
+  ) +
+  theme_minimal()
+
+
+
+# Tablas de mortalidad nacional - eevv + censales 2010, 2019 ----
+
+lt_output <- data.table()
+
+for( s in c( 'm', 'f' ) ){
+  for( y in unique( lt_input$year ) ){
+    
+    temp_dt <- lt_input[ sex == s & year == y ]
+    
+    temp_lt <-
+      lt_abr(x = temp_dt$age, 
+             mx = temp_dt$mx, 
+             sex = s) %>%
+      setDT %>%
+             .[ , year := y ] %>%
+             .[ , sex := s ]
+    
+    lt_output <- 
+      rbind(
+        lt_output,
+        temp_lt[ , .( lt_desc = 'LT VR/Census, MEX',
+                      year = y, 
+                      sex,
+                      age = x, 
+                      mx = round( mx, 6 ), 
+                      qx = round( qx, 6 ),
+                      ax = round( ax, 2 ), 
+                      lx = round( lx, 0 ), 
+                      dx = round( dx, 0 ), 
+                      Lx = round( Lx, 0 ), 
+                      Tx = round( Tx, 0 ), 
+                      ex = round( ex, 2 )) ]
+      )
+    
+  }
+  
+}
+
+lt_output <- lt_output[, -1]
+
+
+## Esperanzas de vida al nacer ----
+lt_output[ age == 0 ] %>% 
+  dcast( year ~ sex, value.var = 'ex' ) %>%
+  kbl(
+    caption = "Esperanza de vida al nacer ($e_0$)",
+    col.names = c("Año", "Mujeres", "Hombres"),
+    digits = 2,
+    align = "c",
+    booktabs = TRUE,
+    escape = FALSE
+  ) %>%
+  kable_styling(
+    latex_options = c("striped", "hold_position"),
+    full_width = FALSE,
+    position = "center"
+  ) %>%
+  add_header_above(c(" " = 1, "Sexo" = 2))
+
+    
+
+## Mortalidad infantil ----
+lt_output[ age == 0 ] %>% 
+  dcast( year ~ sex, value.var = 'qx' ) %>%
+  kbl(
+    caption = "Mortalidad Infantil ($q_0$)",
+    col.names = c("Año", "Mujeres", "Hombres"),
+    digits = 5,
+    align = "c",
+    booktabs = TRUE,
+    escape = FALSE
+  ) %>%
+  kable_styling(
+    latex_options = c("striped", "hold_position"),
+    full_width = FALSE,
+    position = "center"
+  ) %>%
+  add_header_above(c(" " = 1, "Sexo" = 2))
+
+
+
+
+#Gráfica - qx por sexo y año ---- 
+lt_output %>%
+  ggplot( ) +
+  geom_line( aes( x = age, y = qx, color = factor( year ), group = factor(year ) ), size = 1 ) +
+  scale_y_log10() +
+  scale_color_manual(
+    values = c(
+      "2010" = "red",  # Red
+      "2019" = "blue",  # Blue
+      "2021" = "orange",    #Orange
+      "Other Years"      = "gray70"    # Light gray for other years
+    ),
+    name = "Años"
+  ) +
+  facet_wrap( ~ sex, ) +
+  labs(color='año') +   
+  # theme_bw()
+  theme_classic() +
+  ylab("Probabilidad de muerte (qx)") +
+  xlab("Edad") +
+  labs(colour = "Años")
+
+
+# Guardar tabla de mortalidad
+write.csv(lt_output, "data/lt_bajacal.csv")
+```
+
+```{r,echo =FALSE, warning=FALSE, message=FALSE}
+# Preámbulo ----
+
+## Limpieza de gráficas ----
+graphics.off()
+
+## Limpieza de memoria ----
+rm(list = ls())
+
+## Carga de paquetes y funciones----
+source("script/funciones.R")
+library(readxl)
+library(reshape2)
+library(lubridate)
+library(ggplot2)
+library(data.table)
+library(dplyr)
+library(kableExtra)
+
+# Carga de tablas"knitr"# Carga de tablas de datos ----
+def <- fread("data/def.csv")
+apv <- fread("data/apv.csv") 
+
+# Unión de tablas de Años Persona Vividos y Defunciones ----
+lt_input <- setDT(left_join(apv, def, by = c("year", "sex", "age")))
+
+# Cálculo de mx ----
+lt_input[ , mx := deaths/N]
+lt_input[ , sex := if_else(sex=="male", "m", "f")]
+
+## Gráfica - mx por año y sexo ----
+ggplot(lt_input, aes(x = age, y = log(mx), color = sex, group = sex)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 1.5) +
+  facet_wrap(~ year, ncol = 2) +
+  scale_color_manual(
+    values = c("m" = "steelblue", "f" = "lightcoral"),
+    labels = c("m" = "Hombres", "f" = "Mujeres")
+  ) +
+  labs(
+    title = "Tasa de mortalidad de Baja California por año y sexo",
+    x = "Edad",
+    y = "log(mx)",
+    color = "Sexo"
+  ) +
+  theme_minimal() 
+
+## Gráfica - mx por sexo y año ----
+ggplot(lt_input, aes(x = age, y = log(mx), color = factor(year), group = year)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 1.2) +
+  facet_grid(. ~ sex, labeller = as_labeller(c("m" = "Hombres", "f" = "Mujeres"))) +
+  scale_color_manual(
+    values = c("2010" = "steelblue", "2019" = "green", "2021" = "orange"),
+    name = "Año"
+  ) +
+  labs(
+    title = "Evolución de la tasa de mortalidad de Baja California",
+    #    subtitle = "México",
+    x = "Edad",
+    y = "log(mx)"
+  ) +
+  theme_minimal()
+
+
+
+# Tablas de mortalidad nacional - eevv + censales 2010, 2019 ----
+
+lt_output <- data.table()
+
+for( s in c( 'm', 'f' ) ){
+  for( y in unique( lt_input$year ) ){
+    
+    temp_dt <- lt_input[ sex == s & year == y ]
+    
+    temp_lt <-
+      lt_abr(x = temp_dt$age, 
+             mx = temp_dt$mx, 
+             sex = s) %>%
+      setDT %>%
+             .[ , year := y ] %>%
+             .[ , sex := s ]
+    
+    lt_output <- 
+      rbind(
+        lt_output,
+        temp_lt[ , .( lt_desc = 'LT VR/Census, MEX',
+                      year = y, 
+                      sex,
+                      age = x, 
+                      mx = round( mx, 6 ), 
+                      qx = round( qx, 6 ),
+                      ax = round( ax, 2 ), 
+                      lx = round( lx, 0 ), 
+                      dx = round( dx, 0 ), 
+                      Lx = round( Lx, 0 ), 
+                      Tx = round( Tx, 0 ), 
+                      ex = round( ex, 2 )) ]
+      )
+    
+  }
+  
+}
+
+lt_output <- lt_output[, -1]
+
+
+## Esperanzas de vida al nacer ----
+lt_output[ age == 0 ] %>% 
+  dcast( year ~ sex, value.var = 'ex' ) %>%
+  kbl(
+    caption = "Esperanza de vida al nacer ($e_0$)",
+    col.names = c("Año", "Mujeres", "Hombres"),
+    digits = 2,
+    align = "c",
+    booktabs = TRUE,
+    escape = FALSE
+  ) %>%
+  kable_styling(
+    latex_options = c("striped", "hold_position"),
+    full_width = FALSE,
+    position = "center"
+  ) %>%
+  add_header_above(c(" " = 1, "Sexo" = 2))
+
+    
+## Mortalidad infantil ----
+lt_output[ age == 0 ] %>% 
+  dcast( year ~ sex, value.var = 'qx' ) %>%
+  kbl(
+    caption = "Mortalidad Infantil ($q_0$)",
+    col.names = c("Año", "Mujeres", "Hombres"),
+    digits = 5,
+    align = "c",
+    booktabs = TRUE,
+    escape = FALSE
+  ) %>%
+  kable_styling(
+    latex_options = c("striped", "hold_position"),
+    full_width = FALSE,
+    position = "center"
+  ) %>%
+  add_header_above(c(" " = 1, "Sexo" = 2))
+    
+
+```
+
+\newpage
+
+## Gráficas de la Tasa de mortalidad de Baja California por año y sexo.
+
+```{r, echo=FALSE, warning=FALSE, message=FALSE}
+
+## Carga de paquetes y funciones----
+source("script/funciones.R")
+library(readxl)
+library(reshape2)
+library(lubridate)
+library(ggplot2)
+library(data.table)
+library(dplyr)
+library(kableExtra)
+
+# Carga de tablas"knitr"# Carga de tablas de datos ----
+def <- fread("data/def.csv")
+apv <- fread("data/apv.csv") 
+
+# Unión de tablas de Años Persona Vividos y Defunciones ----
+lt_input <- setDT(left_join(apv, def, by = c("year", "sex", "age")))
+
+# Cálculo de mx ----
+lt_input[ , mx := deaths/N]
+lt_input[ , sex := if_else(sex=="male", "m", "f")]
+
+## Gráfica - mx por año y sexo ----
+ggplot(lt_input, aes(x = age, y = log(mx), color = sex, group = sex)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 1.5) +
+  facet_wrap(~ year, ncol = 2) +
+  scale_color_manual(
+    values = c("m" = "steelblue", "f" = "lightcoral"),
+    labels = c("m" = "Hombres", "f" = "Mujeres")
+  ) +
+  labs(
+    title = "Tasa de mortalidad de Baja California por año y sexo",
+    x = "Edad",
+    y = "log(mx)",
+    color = "Sexo"
+  ) +
+  theme_minimal() 
+
+```
+
+## Gráficas de Evolución de la tasa de mortalidad de Baja California.
+
+```{r, echo=FALSE, warning=FALSE, message=FALSE}
+
+## Carga de paquetes y funciones----
+source("script/funciones.R")
+library(readxl)
+library(reshape2)
+library(lubridate)
+library(ggplot2)
+library(data.table)
+library(dplyr)
+library(kableExtra)
+
+# Carga de tablas"knitr"# Carga de tablas de datos ----
+def <- fread("data/def.csv")
+apv <- fread("data/apv.csv") 
+
+# Unión de tablas de Años Persona Vividos y Defunciones ----
+lt_input <- setDT(left_join(apv, def, by = c("year", "sex", "age")))
+
+# Cálculo de mx ----
+lt_input[ , mx := deaths/N]
+lt_input[ , sex := if_else(sex=="male", "m", "f")]
+
+## Gráfica - mx por sexo y año ----
+ggplot(lt_input, aes(x = age, y = log(mx), color = factor(year), group = year)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 1.2) +
+  facet_grid(. ~ sex, labeller = as_labeller(c("m" = "Hombres", "f" = "Mujeres"))) +
+  scale_color_manual(
+    values = c("2010" = "steelblue", "2019" = "green", "2021" = "orange"),
+    name = "Año"
+  ) +
+  labs(
+    title = "Evolución de la tasa de mortalidad de Baja California",
+    #    subtitle = "México",
+    x = "Edad",
+    y = "log(mx)"
+  ) +
+  theme_minimal()
+
+##Gráfica - qx por sexo y año ---- 
+lt_output %>%
+  ggplot( ) +
+  geom_line( aes( x = age, y = qx, color = factor( year ), group = factor(year ) ), size = 1 ) +
+  scale_y_log10() +
+  scale_color_manual(
+    values = c(
+      "2010" = "red",  # Red
+      "2019" = "blue",  # Blue
+      "2021" = "orange",    #Orange
+      "Other Years"      = "gray70"    # Light gray for other years
+    ),
+    name = "Años"
+  ) +
+  facet_wrap( ~ sex, ) +
+  labs(color='año') +   
+  # theme_bw()
+  theme_classic() +
+  ylab("Probabilidad de muerte (qx)") +
+  xlab("Edad") +
+  labs(colour = "Años")
+
+```
+
+\newpage
+
+# Tablas de vida
+
+```{r, echo=FALSE, warning=FALSE, message=FALSE}
+
+## Carga de paquetes y funciones----
+source("script/funciones.R")
+library(readxl)
+library(reshape2)
+library(lubridate)
+library(ggplot2)
+library(data.table)
+library(dplyr)
+library(kableExtra)
+library(knitr)
+
+# Carga de tablas"knitr"# Carga de tablas de datos ----
+def <- fread("data/def.csv")
+apv <- fread("data/apv.csv") 
+
+# Unión de tablas de Años Persona Vividos y Defunciones ----
+lt_input <- setDT(left_join(apv, def, by = c("year", "sex", "age")))
+
+# Cálculo de mx ----
+lt_input[ , mx := deaths/N]
+lt_input[ , sex := if_else(sex=="male", "m", "f")]
+
+# Tablas de mortalidad nacional - eevv + censales 2010, 2019 ----
+
+lt_output <- data.table()
+
+for( s in c( 'm', 'f' ) ){
+  for( y in unique( lt_input$year ) ){
+    
+    temp_dt <- lt_input[ sex == s & year == y ]
+    
+    temp_lt <-
+      lt_abr(x = temp_dt$age, 
+             mx = temp_dt$mx, 
+             sex = s) %>%
+      setDT %>%
+             .[ , year := y ] %>%
+             .[ , sex := s ]
+    
+    lt_output <- 
+      rbind(
+        lt_output,
+        temp_lt[ , .( lt_desc = 'LT VR/Census, MEX',
+                      year = y, 
+                      sex,
+                      age = x, 
+                      mx = round( mx, 6 ), 
+                      qx = round( qx, 6 ),
+                      ax = round( ax, 2 ), 
+                      lx = round( lx, 0 ), 
+                      dx = round( dx, 0 ), 
+                      Lx = round( Lx, 0 ), 
+                      Tx = round( Tx, 0 ), 
+                      ex = round( ex, 2 )) ]
+      )
+    
+  }
+  
+}
+
+lt_output <- lt_output[, -1]
+
+
+kable(lt_output, row.names = FALSE)
+```
+
+\newpage
+
+# 04_Desc.
+
+```{r, eval =FALSE}
+#Preámbulo ----
+
+## Limpieza de gráficos ----
+graphics.off()
+
+
+## Limpieza de memoria ----
+rm(list = ls())
+
+
+## Carga de paquetes y funciones ----
+source("script/funciones.R")
+library(readxl)
+library(reshape2)
+library(lubridate)
+library(ggplot2)
+library(data.table)
+library(dplyr)
+library(knitr)
+library(tidyr)
+
+## Carga de tablas de datos ----  
+lt_output <- fread("data/lt_bajacal.csv")
+
+# Función Arriaga ----
+arriaga_decomp <- function(data, y1, y2, sex_filter) {
+  
+  # Filtrar año 1 ----
+  dt1 <- data[year == y1 & sex == sex_filter, 
+              .(age, lx, Lx, Tx)]
+  
+  # Filtrar año 2 ----
+  dt2 <- data[year == y2 & sex == sex_filter, 
+              .(age, lx, Lx, Tx)]
+  
+  # Asegurar que todo sea numérico 
+  dt1[, `:=`(lx = as.numeric(lx), Lx = as.numeric(Lx), Tx = as.numeric(Tx))]
+  dt2[, `:=`(lx = as.numeric(lx), Lx = as.numeric(Lx), Tx = as.numeric(Tx))]
+  
+  # Validar l_0 
+  l0_1 <- if(dt1$lx[1] == 0) 1 else dt1$lx[1]
+  
+  dt_calc <- data.table(
+    age = dt1$age,
+    lx1 = dt1$lx, Lx1 = dt1$Lx, Tx1 = dt1$Tx,
+    lx2 = dt2$lx, Lx2 = dt2$Lx, Tx2 = dt2$Tx
+  )
+  
+  # Variables desplazadas (lead) 
+  dt_calc[, `:=`(
+    lx1_next = shift(lx1, type = "lead", fill = 0),
+    lx2_next = shift(lx2, type = "lead", fill = 0),
+    Tx2_next = shift(Tx2, type = "lead", fill = 0)
+  )]
+  
+  # Fórmula de la descomposicion ----
+  suppressWarnings({
+    dt_calc[, delta := (lx1 / l0_1) * ( (Lx2/lx2) - (Lx1/lx1) ) + 
+              (Tx2_next / l0_1) * ( (lx1/lx2) - (lx1_next/lx2_next) ) ]
+    
+    # Último grupo de edad ----
+    n <- nrow(dt_calc)
+    dt_calc[n, delta := (lx1 / l0_1) * ( (Tx2/lx2) - (Tx1/lx1) )]
+  })
+  
+  # Limpiar Na`s
+  dt_calc[is.nan(delta) | is.infinite(delta) | is.na(delta), delta := 0]
+  
+  return(data.table(
+    periodo = paste(y1, y2, sep = "-"),
+    sex = sex_filter,
+    age = dt_calc$age,
+    contribution = round(dt_calc$delta, 4)
+  ))
+}
+
+
+
+# Cálculos ----
+res <- rbind(
+  arriaga_decomp(lt_output, 2010, 2019, "m"),
+  arriaga_decomp(lt_output, 2010, 2019, "f"),
+  arriaga_decomp(lt_output, 2019, 2021, "m"),
+  arriaga_decomp(lt_output, 2019, 2021, "f")
+)
+
+# Gráfico ----
+grafico <- ggplot(res, aes(x = age, y = contribution, fill = contribution > 0)) +
+  geom_col() +
+  facet_grid(periodo ~ sex, labeller = labeller(sex = c("m" = "Hombres", "f" = "Mujeres"))) +
+  scale_fill_manual(
+    values = c("TRUE" = "steelblue", "FALSE" = "firebrick"), 
+    labels = c("Ganancia", "Pérdida"), 
+    name = "Efecto"
+  ) +
+  labs( , y = "Años", x = "Edad") +
+  theme_minimal() + theme(legend.position = "bottom")
+
+print(grafico)
+
+# Tabla ----
+tabla_final <- res %>%
+  mutate(columna = paste(ifelse(sex == "m", "Hombres", "Mujeres"), periodo)) %>%
+  select(age, columna, contribution) %>%
+  pivot_wider(names_from = columna, values_from = contribution) %>%
+  rename(Edad = age) %>%
+  mutate(Edad = as.character(Edad))
+
+totales <- tabla_final %>%
+  summarise(Edad = "TOTAL", across(where(is.numeric), sum))
+
+bind_rows(tabla_final, totales) %>%
+  kable(digits = 3, caption = "Contribución a la Esperanza de Vida por Edad")
+
+
+
+```
+
+## Descomposición y Gráfica de la descomposción:
+
+```{r, echo=FALSE, warning=FALSE,message=FALSE}
+## Carga de paquetes y funciones ----
+source("script/funciones.R")
+library(readxl)
+library(reshape2)
+library(lubridate)
+library(ggplot2)
+library(data.table)
+library(dplyr)
+library(knitr)
+library(tidyr)
+
+## Carga de tablas de datos ----  
+lt_output <- fread("data/lt_bajacal.csv")
+
+# Función Arriaga ----
+arriaga_decomp <- function(data, y1, y2, sex_filter) {
+  
+  # Filtrar año 1 ----
+  dt1 <- data[year == y1 & sex == sex_filter, 
+              .(age, lx, Lx, Tx)]
+  
+  # Filtrar año 2 ----
+  dt2 <- data[year == y2 & sex == sex_filter, 
+              .(age, lx, Lx, Tx)]
+  
+  # Asegurar que todo sea numérico 
+  dt1[, `:=`(lx = as.numeric(lx), Lx = as.numeric(Lx), Tx = as.numeric(Tx))]
+  dt2[, `:=`(lx = as.numeric(lx), Lx = as.numeric(Lx), Tx = as.numeric(Tx))]
+  
+  # Validar l_0 
+  l0_1 <- if(dt1$lx[1] == 0) 1 else dt1$lx[1]
+  
+  dt_calc <- data.table(
+    age = dt1$age,
+    lx1 = dt1$lx, Lx1 = dt1$Lx, Tx1 = dt1$Tx,
+    lx2 = dt2$lx, Lx2 = dt2$Lx, Tx2 = dt2$Tx
+  )
+  
+  # Variables desplazadas (lead) 
+  dt_calc[, `:=`(
+    lx1_next = shift(lx1, type = "lead", fill = 0),
+    lx2_next = shift(lx2, type = "lead", fill = 0),
+    Tx2_next = shift(Tx2, type = "lead", fill = 0)
+  )]
+  
+  # Fórmula de la descomposicion ----
+  suppressWarnings({
+    dt_calc[, delta := (lx1 / l0_1) * ( (Lx2/lx2) - (Lx1/lx1) ) + 
+              (Tx2_next / l0_1) * ( (lx1/lx2) - (lx1_next/lx2_next) ) ]
+    
+    # Último grupo de edad ----
+    n <- nrow(dt_calc)
+    dt_calc[n, delta := (lx1 / l0_1) * ( (Tx2/lx2) - (Tx1/lx1) )]
+  })
+  
+  # Limpiar Na`s
+  dt_calc[is.nan(delta) | is.infinite(delta) | is.na(delta), delta := 0]
+  
+  return(data.table(
+    periodo = paste(y1, y2, sep = "-"),
+    sex = sex_filter,
+    age = dt_calc$age,
+    contribution = round(dt_calc$delta, 4)
+  ))
+}
+
+
+
+# Cálculos ----
+res <- rbind(
+  arriaga_decomp(lt_output, 2010, 2019, "m"),
+  arriaga_decomp(lt_output, 2010, 2019, "f"),
+  arriaga_decomp(lt_output, 2019, 2021, "m"),
+  arriaga_decomp(lt_output, 2019, 2021, "f")
+)
+
+# Gráfico ----
+grafico <- ggplot(res, aes(x = age, y = contribution, fill = contribution > 0)) +
+  geom_col() +
+  facet_grid(periodo ~ sex, labeller = labeller(sex = c("m" = "Hombres", "f" = "Mujeres"))) +
+  scale_fill_manual(
+    values = c("TRUE" = "steelblue", "FALSE" = "firebrick"), 
+    labels = c("Ganancia", "Pérdida"), 
+    name = "Efecto"
+  ) +
+  labs( , y = "Años", x = "Edad") +
+  theme_minimal() + theme(legend.position = "bottom")
+
+print(grafico)
+
+# Tabla ----
+tabla_final <- res %>%
+  mutate(columna = paste(ifelse(sex == "m", "Hombres", "Mujeres"), periodo)) %>%
+  select(age, columna, contribution) %>%
+  pivot_wider(names_from = columna, values_from = contribution) %>%
+  rename(Edad = age) %>%
+  mutate(Edad = as.character(Edad))
+
+totales <- tabla_final %>%
+  summarise(Edad = "TOTAL", across(where(is.numeric), sum))
+
+bind_rows(tabla_final, totales) %>%
+  kable(digits = 3, caption = "Contribución a la Esperanza de Vida por Edad")
+
+kable(tabla_final)
+
+```
+
+\newpage
+
+## Diferencia con Homicidios y Sin Homicidios:
+
+![](images/diferencia_ch_sh.png){fig-align="center" width="60%"}
+
+## Gráficas de qx y esperanza de vida al nacer:
+
+![](images/qx.png.png){fig-align="center" width="60%"}
+
+![](images/esperanza.png.png){fig-align="center" width="60%"}
+
+\newpage
+
+# Analisís de resultados.
+
+En general para los tres años se observa una forma típica de un perfil de mortalidad. Tales como una *Alta mortalidad en el primer año de vida, descenso visible en la niñez, aumento gradual en adolescencia y adultez joven, incremento exponencial arriba de los 50 años*.
+
+Nuestras particularidades se reflejan en las graficas. - Con una mortalidad masculina entre los 15 y 40 años más alta que el de la población femenina. Esto principalmente por accidentes industriales así como conflictos armados por el crimen organizado y el narcotráfico. - Observamos una pendiente mas elevada en el 2019 arriba de los 50 años afectada por factores de salud en el estado, como la diabetes, hipertensión
+
+# Impacto del COVID-19.
+
+En el 2021 se observa un desplazamiento hacia arriba de toda la curva en edades adultas tanto en hombres como mujeres. El covid provocó: - Mortalidad directa. - Mortalidad indirecta(hospitales saturados, retraso de atención).
+
+También se observa un mayor impacto en hombres, debido tal vez a factores como:
+
+-   Mayor exposición laboral.
+-   Mayor riesgo de complicaciones.
+-   Mayor prevalencia de enfermedades metabólicas.
+
+Se observa una mortalidad más alta en mayores, hay un salto respecto a 2019, debo tal vez a:
+
+-   El covid afectó fuertemente a este grupo de la población.
+-   Escasez en la atención médica asi como de insumos.
+-   Indices altos de comorbilidades.
+
+\newpage
+
+## Conclusión General.
+
+Los patrones de mortalidad en Baja California entre 2010 y 2021 reflejan las particularidades del estado como región fronteriza altamente urbanizada, con fuerte presencia de población móvil, altos niveles de violencia y una elevada prevalencia de enfermedades crónicas. Entre 2010 y 2019, la mortalidad aumentó gradualmente, especialmente en edades avanzadas y en hombres jóvenes debido a causas externas. En 2021, el COVID-19 generó un incremento abrupto en la mortalidad en casi todas las edades adultas, destacándose un aumento notable en el grupo de 30–60 años, donde las condiciones laborales y las comorbilidades propias del estado amplificaron el impacto. La brecha por sexo se amplió, afectando más a los hombres. En conjunto, las gráficas muestran cómo la pandemia exacerbó vulnerabilidades sanitarias ya presentes en la región.
+
+## Descomposición de Arriaga:
+
+La estructura de contribuciones obtenida mediante el método de Arriaga evidencia que Baja California presenta una doble carga de mortalidad: una de origen estructural (violencia y exposición fronteriza) y otra coyuntural (pandemia). Debido a esto, la caída en la esperanza de vida entre 2019 y 2021 es explicada por pérdidas acumuladas tanto en edades jóvenes como en edades medias. Aunque los años-persona vividos (APV) disminuyen de forma considerable, la concentración de defunciones por COVID-19 en edades avanzadas atenúa parcialmente la pérdida total de APV. Sin embargo, la sobremortalidad masculina en edades laborales continúa siendo el principal factor que reduce la esperanza de vida en la entidad.
